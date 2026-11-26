@@ -53,6 +53,9 @@ richardsonpy requires the following Python packages:
 - matplotlib
 - xlrd
 
+Optional, for fast electric load profiles (see below):
+- numba (`pip install richardsonpy[fast]`)
+
 ##  Example usage
 
 Example code on how to generate a stochastic user profile (profile of active occupancy; 600 seconds resolution)
@@ -113,6 +116,40 @@ def example_stoch_el_load():
 if __name__ == '__main__':
     example_stoch_el_load()
 ```
+
+##  Fast electric load profiles (numba)
+
+Simulating the lighting and appliance usage of one apartment for one year
+takes roughly 45 s with the pure Python implementation. With numba installed
+(`pip install richardsonpy[fast]`), a numba-compiled version can be used
+instead:
+
+```Python
+el_load_obj = eload.ElectricLoad(occ_profile=occ_obj.occupancy,
+                                 total_nb_occ=nb_occ,
+                                 q_direct=q_direct,
+                                 q_diffuse=q_diffuse,
+                                 fast_el_profiles=True)
+```
+
+If you create the wrapper objects yourself, use
+`richardsonpy.classes.fast_el_load_wrapper.FastElectricityProfile` instead of
+`stochastic_el_load_wrapper.ElectricityProfile` (same constructor and
+`power_sim` signature), or `get_electricity_profile_class(fast_el_profiles)`,
+which falls back to the original with a warning if numba is missing.
+
+Notes:
+- The stochastic model is unchanged, but the fast version draws its random
+  numbers from numba's generator (seeded from Python's `random` module).
+  Results are reproducible with `random.seed` and statistically equivalent,
+  but **not bit-identical** to the original. The default stays the original
+  implementation.
+- numba compiles the kernels on the first call in each process and caches
+  them on disk. If you start several worker processes, call
+  `fast_el_load_wrapper.warm_up()` once before, so the kernels are compiled
+  only once.
+- `test/check_fast_el_load.py` compares both versions statistically
+  (annual sums, quantiles, mean daily profile, runtime).
 
 ##  Basic input data sets
 
