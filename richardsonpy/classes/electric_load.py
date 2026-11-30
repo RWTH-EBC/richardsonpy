@@ -106,8 +106,8 @@ class ElectricLoad(object):
                  initial_day=1,
                  season_light_mod=False,
                  light_mod_fac=0.25, do_normalization=False, calc_profile=True,
-                 save_app_light=False):
-        """
+                 save_app_light=False, fast_el_profiles=False):
+        r"""
         Constructor of ElectricLoad class
 
         Parameters
@@ -167,6 +167,12 @@ class ElectricLoad(object):
             Defines, if separate electric profiles for appliance and lighting
             should be saved (default: False). If False, only saves summed up
             electric load profiles.
+        fast_el_profiles : bool, optional
+            Defines, if the numba-compiled FastElectricityProfile should be
+            used (default: False). Needs numba (pip install
+            richardsonpy[fast]); falls back to the original implementation
+            with a warning otherwise. Results are statistically equivalent,
+            but not bit-identical to the original.
 
         Returns
         -------
@@ -208,7 +214,8 @@ class ElectricLoad(object):
                                        season_light_mod=season_light_mod,
                                        light_mod_fac=light_mod_fac,
                                        do_normalization=do_normalization,
-                                       save_app_light=save_app_light)
+                                       save_app_light=save_app_light,
+                                       fast_el_profiles=fast_el_profiles)
 
     def calc_stoch_el_profile(self, q_direct, q_diffuse, is_sfh=True,
                               path_app=None, path_light=None,
@@ -218,8 +225,9 @@ class ElectricLoad(object):
                               initial_day=1, season_light_mod=False,
                               light_mod_fac=0.25,
                               do_normalization=False,
-                              save_app_light=False):
-        """
+                              save_app_light=False,
+                              fast_el_profiles=False):
+        r"""
         Calculate stochastic electrical load profile.
 
         Parameters
@@ -271,6 +279,9 @@ class ElectricLoad(object):
             Defines, if separate electric profiles for appliance and lighting
             should be saved (default: False). If False, only saves summed up
             electric load profiles.
+        fast_el_profiles : bool, optional
+            Defines, if the numba-compiled FastElectricityProfile should be
+            used (default: False). See ElectricLoad.
         """
 
         #  Define pathes
@@ -313,8 +324,13 @@ class ElectricLoad(object):
 
         #  Create wrapper object
         timestepsDay = int(86400 / timestep)
-        self.wrapper = wrapper.ElectricityProfile(self.appliances,
-                                                  self.lights)
+        if fast_el_profiles:
+            #  Imported only on demand (needs Python 3 and optionally numba)
+            import richardsonpy.classes.fast_el_load_wrapper as fast_wrapper
+            profile_class = fast_wrapper.get_electricity_profile_class()
+        else:
+            profile_class = wrapper.ElectricityProfile
+        self.wrapper = profile_class(self.appliances, self.lights)
 
         # Make full year simulation
         demand = []

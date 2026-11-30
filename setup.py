@@ -47,6 +47,9 @@ setup(name='richardsonpy',
       tests_require=['pytest'],
       package_data = {'': ['inputs/*', 'inputs/**/*']},
       install_requires=['numpy', 'matplotlib', 'xlrd'],
+      # Optional numba-compiled electric load simulation
+      # (FastElectricityProfile, fast_el_profiles=True)
+      extras_require={'fast': ['numba>=0.61']},
       platforms='any',
       classifiers=[
           'License :: OSI Approved :: GNU General Public License v3 (GPLv3)',
